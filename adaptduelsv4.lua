@@ -1,24 +1,4 @@
--- ADAPT optimized build (.adapt)
--- Performance changes:
---   * Removed injected unconditional console spam.
---   * Reduced anti-lag scan burst size to avoid frame-time spikes.
---   * Yielded large visual scans more frequently.
---   * Throttled idle auto-steal polling slightly.
 
--- Layout:
---   1. Bootstrap and shared runtime
---   2. Intro audio, font helpers, and the steal-bar HUD
---   3. Plot synchronization, stealing, carry, and movement controllers
---   4. Character physics, ragdoll recovery, anti-lag, and visual effects
---   5. Sky presets, avatar skins, and settings persistence
---   6. Targeting, bat controllers, counters, and ESP
---   7. Main interface, settings widgets, mobile controls, and Safe Mode
---   8. Save/reset UI and animation-pack hooks
---
--- The original build is kept as one entry-point script because its feature blocks
--- share local state and upvalues. Section labels below are comments only.
-
--- Adapt Volt (Luarmor auth removed)
 local colors = nil
 local Lighting = game:GetService("Lighting")
 -- Main entry point; feature blocks share state through outer locals.
