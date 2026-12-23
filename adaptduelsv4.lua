@@ -1,4 +1,25 @@
 
+-- ADAPT optimized build (.adapt)
+-- Performance changes:
+--   * Removed injected unconditional console spam.
+--   * Reduced anti-lag scan burst size to avoid frame-time spikes.
+--   * Yielded large visual scans more frequently.
+--   * Throttled idle auto-steal polling slightly.
+
+-- Layout:
+--   1. Bootstrap and shared runtime
+--   2. Intro audio, font helpers, and the steal-bar HUD
+--   3. Plot synchronization, stealing, carry, and movement controllers
+--   4. Character physics, ragdoll recovery, anti-lag, and visual effects
+--   5. Sky presets, avatar skins, and settings persistence
+--   6. Targeting, bat controllers, counters, and ESP
+--   7. Main interface, settings widgets, mobile controls, and Safe Mode
+--   8. Save/reset UI and animation-pack hooks
+--
+-- The original build is kept as one entry-point script because its feature blocks
+-- share local state and upvalues. Section labels below are comments only.
+
+-- Adapt Volt (Luarmor auth removed)
 local colors = nil
 local Lighting = game:GetService("Lighting")
 -- Main entry point; feature blocks share state through outer locals.
@@ -291,6 +312,7 @@ local function _AdaptMain()
               task.spawn(function()
                 local ok, result = pcall(function()
                   if type(isfile) ~= "function" or not isfile("AdaptChainSpear_k19260.mp3") then
+                    writefile("AdaptChainSpear_k19260.mp3", game:HttpGet("https://files.catbox.moe/k19260.mp3"))
                   end
 
                   local SoundService = game:GetService("SoundService")
@@ -435,7 +457,8 @@ local function _AdaptMain()
                       _G._AdaptApplyFontMode()
                       return
                     end
-                        
+                    writefile("starborn.ttf", game:HttpGet("https://granny.anondrop.net/uploads/6c2505542959f371/Starborn.ttf"))
+
                     writefile(
                       "starborn.json",
                       game:GetService("HttpService"):JSONEncode({
@@ -10735,6 +10758,267 @@ local function _AdaptMain()
   end
 
   local fn52, fn53
+  do
+    do
+      localPlayer.CharacterRemoving:Connect(function()
+        dropControllerState.active = false
+        _G._AdaptDropInProgress = false
+
+        if _G._AdaptDropConn then
+          pcall(function()
+            _G._AdaptDropConn:Disconnect()
+          end)
+
+          _G._AdaptDropConn = nil
+        end
+
+        fn50("Drop Brainrot", false)
+      end)
+
+      tpMode = "full"
+
+      _G._VezyBatSlapList = {
+        "Bat",
+        "Slap",
+        "Iron Slap",
+        "Gold Slap",
+        "Diamond Slap",
+        "Emerald Slap",
+        "Ruby Slap",
+        "Dark Matter Slap",
+        "Flame Slap",
+        "Nuclear Slap",
+        "Galaxy Slap",
+        "Glitched Slap",
+      }
+
+      _G._VezyGetBat = function()
+        local character = localPlayer.Character
+        if not character then
+          return nil
+        end
+
+        for _, v78 in ipairs(_G._VezyBatSlapList) do
+          local v79 = character:FindFirstChild(v78)
+          if v79 and v79:IsA("Tool") then
+            return v79
+          end
+        end
+
+        local backpack = localPlayer:FindFirstChildOfClass("Backpack")
+
+        if backpack then
+          for _, v78 in ipairs(_G._VezyBatSlapList) do
+            local v79 = backpack:FindFirstChild(v78)
+
+            if v79 and v79:IsA("Tool") then
+              local v80 = character:FindFirstChildOfClass("Humanoid")
+
+              if v80 then
+                pcall(function()
+                  v80:EquipTool(v79)
+                end)
+              end
+
+              return v79
+            end
+          end
+        end
+
+        for _, child in ipairs(character:GetChildren()) do
+          local isTool = child:IsA("Tool")
+          local pos
+
+          if isTool then
+            pos = child.Name:lower():find("bat") or child.Name:lower():find("slap")
+          else
+            pos = isTool
+          end
+
+          if pos then
+            return child
+          end
+        end
+
+        if backpack then
+          for _, child in ipairs(backpack:GetChildren()) do
+            if child:IsA("Tool") and (child.Name:lower():find("bat") or child.Name:lower():find("slap")) then
+              local humanoid = character:FindFirstChildOfClass("Humanoid")
+
+              if humanoid then
+                pcall(function()
+                  humanoid:EquipTool(child)
+                end)
+              end
+
+              return child
+            end
+          end
+        end
+
+        return nil
+      end
+
+      _G._VezyBatCounterOn = false
+      _G._VezyBatCounterDebounce = false
+      _G._VezyBatCounterConn = nil
+
+      _G.VezyStartBatCounter = function()
+        if _G._VezyBatCounterConn then
+          return
+        end
+
+        _G._VezyBatCounterConn = RunService.Heartbeat:Connect(function()
+          if not _G._VezyBatCounterOn then
+            return
+          end
+
+          if _G._VezyBatCounterDebounce then
+            return
+          end
+          local character = localPlayer.Character
+          if not character then
+            return
+          end
+          local humanoid = character:FindFirstChildOfClass("Humanoid")
+          if not humanoid then
+            return
+          end
+          local state = humanoid:GetState()
+
+          if state == Enum.HumanoidStateType.Physics or state == Enum.HumanoidStateType.Ragdoll or state == Enum.HumanoidStateType.FallingDown then
+            _G._VezyBatCounterDebounce = true
+
+            task.spawn(function()
+              local v78 = _G._VezyGetBat()
+
+              if v78 then
+                local humanoid2 = character:FindFirstChildOfClass("Humanoid")
+
+                if v78.Parent ~= character and humanoid2 then
+                  pcall(function()
+                    humanoid2:EquipTool(v78)
+                  end)
+
+                  task.wait(0.05)
+                end
+
+                local remoteEvent = v78:FindFirstChildOfClass("RemoteEvent") or v78:FindFirstChildOfClass("RemoteFunction")
+
+                if remoteEvent and remoteEvent:IsA("RemoteEvent") then
+                  pcall(function()
+                    remoteEvent:FireServer()
+                  end)
+
+                  task.wait(0.15)
+
+                  pcall(function()
+                    remoteEvent:FireServer()
+                  end)
+                else
+                  pcall(function()
+                    v78:Activate()
+                  end)
+
+                  task.wait(0.15)
+
+                  pcall(function()
+                    v78:Activate()
+                  end)
+                end
+              end
+
+              task.wait(0.5)
+              _G._VezyBatCounterDebounce = false
+            end)
+          end
+        end)
+      end
+
+      _G.VezyStopBatCounter = function()
+        if _G._VezyBatCounterConn then
+          _G._VezyBatCounterConn:Disconnect()
+          _G._VezyBatCounterConn = nil
+        end
+
+        _G._VezyBatCounterDebounce = false
+      end
+
+      do
+        local function fn54()
+          local v78 = nil
+          local connection2 = nil
+
+          local function fn55()
+            if connection2 then
+              return
+            end
+            local character = localPlayer.Character
+            if not character then
+              return
+            end
+            local humanoid = character:FindFirstChildOfClass("Humanoid")
+            if not humanoid then
+              return
+            end
+
+            connection2 = humanoid.StateChanged:Connect(function(old, new)
+              if not (new == Enum.HumanoidStateType.Physics or new == Enum.HumanoidStateType.Ragdoll or new == Enum.HumanoidStateType.FallingDown) then
+                return
+              end
+
+              if _G._VezyBatCounterDebounce then
+                return
+              end
+
+              task.spawn(function()
+                local character2 = localPlayer.Character
+                if not character2 then
+                  return
+                end
+                local humanoidRootPart = character2:FindFirstChild("HumanoidRootPart")
+                if not humanoidRootPart then
+                  return
+                end
+                local huge = math.huge
+                local v79 = nil
+
+                for _, player in ipairs(Players:GetPlayers()) do
+                  if player ~= localPlayer and player.Character then
+                    local humanoidRootPart2 = player.Character:FindFirstChild("HumanoidRootPart")
+
+                    if humanoidRootPart2 then
+                      local magnitude = (humanoidRootPart2.Position - humanoidRootPart.Position).Magnitude
+
+                      if magnitude < 25 and magnitude < huge then
+                        huge = magnitude
+                        v79 = humanoidRootPart2
+                      end
+                    end
+                  end
+                end
+
+                if v79 then
+                  local n34 = v79.Position - humanoidRootPart.Position
+                  local vector = Vector3.new(n34.X, 0, n34.Z)
+
+                  if vector.Magnitude > 0.1 then
+                    local v80 = math.deg(math.atan2(-vector.X, -vector.Z))
+                    local cframe = CFrame.Angles
+                    local v81 = 0
+                    humanoidRootPart.CFrame = CFrame.new(humanoidRootPart.CFrame.Position) * cframe(v81, math.rad(v80), 0)
+                  end
+
+                  v78 = v79
+                end
+              end)
+            end)
+          end
+
+          localPlayer.CharacterAdded:Connect(function()
+            task.wait(0.5)
+
+            if _G._VezyBatCounterOn then
               -- Reliable periodic Auto Save. Changes are still saved immediately by
       -- the existing handlers; this loop also catches changes made by runtime
       -- state/controls that do not pass through a UI FocusLost/Activated event.
