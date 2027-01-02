@@ -1,5 +1,3 @@
--- removed logger by weekly
--- discord.gg/czsources
 if not LPH_OBFUSCATED then
 	LPH_NO_VIRTUALIZE = function(callback)
 	return callback
